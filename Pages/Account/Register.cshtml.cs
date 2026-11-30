@@ -28,6 +28,7 @@ namespace Livestock_Health_App.Pages.Account
 
         [BindProperty]
         [Required]
+        [RegularExpression("^(Farmer|Veterinarian)$", ErrorMessage = "Select a valid registration role.")]
         public string Role { get; set; } = string.Empty;
 
         [BindProperty]

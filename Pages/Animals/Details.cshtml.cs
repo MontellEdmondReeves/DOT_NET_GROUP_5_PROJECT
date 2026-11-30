@@ -48,6 +48,7 @@ namespace Livestock_Health_App.Pages.Animals
     public class AnimalAppointment
     {
         public DateTime Date { get; set; }
+        public int DurationMinutes { get; set; }
         public string Status { get; set; } = "";
         public string? Detail { get; set; }
         public string VetName { get; set; } = "";
@@ -254,6 +255,11 @@ namespace Livestock_Health_App.Pages.Animals
             {
                 using var conn = new SqlConnection(_connString);
                 conn.Open();
+                if (!AnimalExists(conn, id))
+                {
+                    TempData["ErrorMessage"] = "Animal not found, or you do not have access to it.";
+                    return RedirectToPage("Index");
+                }
                 using var cmd = new SqlCommand(
                     "DELETE FROM Vaccinations WHERE vaccination_ID = @V AND animal_ID = @A", conn);
                 cmd.Parameters.AddWithValue("@V", vaccinationId);
@@ -305,10 +311,22 @@ namespace Livestock_Health_App.Pages.Animals
                 Vaccination.NextDueDate.HasValue ? (object)Vaccination.NextDueDate.Value.Date : DBNull.Value);
         }
 
-        private static bool AnimalExists(SqlConnection conn, int id)
+        private bool AnimalExists(SqlConnection conn, int id)
         {
-            using var cmd = new SqlCommand("SELECT COUNT(*) FROM Animals WHERE animal_ID = @Id", conn);
+            const string sql = @"
+                SELECT COUNT(*) FROM Animals a
+                WHERE a.animal_ID = @Id
+                  AND (
+                      EXISTS (SELECT 1 FROM Appointments ap
+                              WHERE ap.animal_ID = a.animal_ID
+                                AND ap.veterinarian_ID = @UserId
+                                AND ap.status IN ('Accepted', 'Completed'))
+                      OR EXISTS (SELECT 1 FROM HealthRecords hr
+                                 WHERE hr.animal_ID = a.animal_ID
+                                   AND hr.veterinarian_ID = @UserId))";
+            using var cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", id);
+            cmd.Parameters.AddWithValue("@UserId", CurrentUserId);
             return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
         }
 
@@ -349,7 +367,17 @@ namespace Livestock_Health_App.Pages.Animals
                 FROM Animals a
                 JOIN Farms f ON f.farm_ID = a.farm_ID
                 JOIN Users o ON o.user_ID = f.farmer_ID
-                WHERE a.animal_ID = @Id AND (@IsVet = 1 OR f.farmer_ID = @UserId)";
+                WHERE a.animal_ID = @Id
+                  AND (
+                      (@IsVet = 0 AND f.farmer_ID = @UserId)
+                      OR (@IsVet = 1 AND (
+                          EXISTS (SELECT 1 FROM Appointments ap
+                                  WHERE ap.animal_ID = a.animal_ID
+                                    AND ap.veterinarian_ID = @UserId
+                                    AND ap.status IN ('Accepted', 'Completed'))
+                          OR EXISTS (SELECT 1 FROM HealthRecords hr
+                                     WHERE hr.animal_ID = a.animal_ID
+                                       AND hr.veterinarian_ID = @UserId))))";
 
             using var cmd = new SqlCommand(sql, conn);
             cmd.Parameters.AddWithValue("@Id", id);
@@ -436,7 +464,7 @@ namespace Livestock_Health_App.Pages.Animals
         {
             // Vets only see their own appointments with this animal
             const string sql = @"
-                SELECT ap.appointment_date, ap.status, ap.detail, v.full_name
+                SELECT ap.appointment_date, ap.appointment_duration_minutes, ap.status, ap.detail, v.full_name
                 FROM Appointments ap
                 JOIN Users v ON v.user_ID = ap.veterinarian_ID
                 WHERE ap.animal_ID = @Id AND (@IsVet = 0 OR ap.veterinarian_ID = @UserId)
@@ -452,9 +480,10 @@ namespace Livestock_Health_App.Pages.Animals
                 Appointments.Add(new AnimalAppointment
                 {
                     Date = r.GetDateTime(0),
-                    Status = r.GetString(1),
-                    Detail = r.IsDBNull(2) ? null : r.GetString(2),
-                    VetName = r.GetString(3)
+                    DurationMinutes = r.GetInt32(1),
+                    Status = r.GetString(2),
+                    Detail = r.IsDBNull(3) ? null : r.GetString(3),
+                    VetName = r.GetString(4)
                 });
             }
         }

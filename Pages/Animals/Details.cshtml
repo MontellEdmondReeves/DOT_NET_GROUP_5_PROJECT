@@ -287,7 +287,7 @@
                         @foreach (var a in Model.Appointments)
                         {
                             <tr>
-                                <td class="text-nowrap">@a.Date.ToString("dd MMM yyyy HH:mm")</td>
+                                <td class="text-nowrap">@a.Date.ToString("dd MMM yyyy HH:mm") (@a.DurationMinutes min)</td>
                                 <td>@a.VetName</td>
                                 <td>@(string.IsNullOrWhiteSpace(a.Detail) ? "—" : a.Detail)</td>
                                 <td><span class="badge @ApptBadge(a.Status)">@a.Status</span></td>
@@ -410,17 +410,17 @@
             const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
             const r = {
-                id: document.getElementById('Record_RecordId'),
-                diagnosis: document.getElementById('Record_Diagnosis'),
-                treatment: document.getElementById('Record_Treatment'),
-                status: document.getElementById('Record_CaseStatus'),
-                description: document.getElementById('Record_Description')
+                id: /** @@type {HTMLInputElement} */ (document.getElementById('Record_RecordId')),
+                diagnosis: /** @@type {HTMLInputElement} */ (document.getElementById('Record_Diagnosis')),
+                treatment: /** @@type {HTMLInputElement} */ (document.getElementById('Record_Treatment')),
+                status: /** @@type {HTMLSelectElement} */ (document.getElementById('Record_CaseStatus')),
+                description: /** @@type {HTMLTextAreaElement} */ (document.getElementById('Record_Description'))
             };
             const v = {
-                id: document.getElementById('Vaccination_VaccinationId'),
-                name: document.getElementById('Vaccination_VaccineName'),
-                date: document.getElementById('Vaccination_VaccinationDate'),
-                next: document.getElementById('Vaccination_NextDueDate')
+                id: /** @@type {HTMLInputElement} */ (document.getElementById('Vaccination_VaccinationId')),
+                name: /** @@type {HTMLInputElement} */ (document.getElementById('Vaccination_VaccineName')),
+                date: /** @@type {HTMLInputElement} */ (document.getElementById('Vaccination_VaccinationDate')),
+                next: /** @@type {HTMLInputElement} */ (document.getElementById('Vaccination_NextDueDate'))
             };
 
             // ----- health records -----

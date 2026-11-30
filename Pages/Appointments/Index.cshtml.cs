@@ -1,3 +1,4 @@
+using System.Data;
 using System.Data.SqlClient;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
@@ -10,6 +11,7 @@ namespace Livestock_Health_App.Pages.Appointments
     {
         public int Id { get; set; }
         public DateTime Date { get; set; }
+        public int DurationMinutes { get; set; }
         public string Status { get; set; } = "";
         public string? Detail { get; set; }
 
@@ -74,7 +76,8 @@ namespace Livestock_Health_App.Pages.Appointments
             if (!IsFarmer) return Forbid();
             return ChangeStatus(id, "Cancelled", "Pending",
                 "Appointment cancelled.",
-                "This appointment can no longer be cancelled.");
+                "Only pending requests or future accepted appointments can be cancelled.",
+                allowAcceptedCancellation: true);
         }
 
         // ---------- Vet: accept / reject / complete ----------
@@ -84,7 +87,7 @@ namespace Livestock_Health_App.Pages.Appointments
             return ChangeStatus(id, "Accepted", "Pending",
                 "Appointment accepted.",
                 "Could not accept: it was already handled, or its date has passed.",
-                futureOnly: true);
+                futureOnly: true, preventScheduleConflict: true);
         }
 
         public IActionResult OnPostReject(int id)
@@ -107,31 +110,66 @@ namespace Livestock_Health_App.Pages.Appointments
         // The WHERE clause checks the current status and ownership, so a request that
         // is stale or belongs to someone else changes nothing (0 rows).
         private IActionResult ChangeStatus(int id, string newStatus, string requiredStatus,
-                                           string okMessage, string failMessage, bool futureOnly = false)
+                                           string okMessage, string failMessage, bool futureOnly = false,
+                                           bool preventScheduleConflict = false,
+                                           bool allowAcceptedCancellation = false)
         {
             try
             {
                 using var conn = new SqlConnection(_connString);
                 conn.Open();
+                using var transaction = conn.BeginTransaction(IsolationLevel.Serializable);
+
+                if (preventScheduleConflict)
+                {
+                    using var conflict = new SqlCommand(@"
+                        SELECT COUNT(*) FROM Appointments currentAp
+                        WHERE currentAp.appointment_ID = @Id
+                          AND currentAp.veterinarian_ID = @UserId
+                          AND EXISTS (
+                              SELECT 1 FROM Appointments otherAp
+                              WHERE otherAp.veterinarian_ID = currentAp.veterinarian_ID
+                                AND currentAp.appointment_date < DATEADD(MINUTE, otherAp.appointment_duration_minutes, otherAp.appointment_date)
+                                AND DATEADD(MINUTE, currentAp.appointment_duration_minutes, currentAp.appointment_date) > otherAp.appointment_date
+                                AND otherAp.appointment_ID <> currentAp.appointment_ID
+                                AND otherAp.status IN ('Pending', 'Accepted'))", conn, transaction);
+                    conflict.Parameters.AddWithValue("@Id", id);
+                    conflict.Parameters.AddWithValue("@UserId", UserId);
+                    if (Convert.ToInt32(conflict.ExecuteScalar()) > 0)
+                    {
+                        transaction.Rollback();
+                        TempData["ErrorMessage"] = "This time slot is already reserved. The appointment could not be accepted.";
+                        return RedirectToPage(new { StatusFilter });
+                    }
+                }
 
                 var sql = $@"
                     UPDATE ap SET ap.status = @New
                     FROM Appointments ap
                     WHERE ap.appointment_ID = @Id
-                      AND ap.status = @Required
-                      AND {ScopeSql}"
+                      AND {ScopeSql}
+                      AND (ap.status = @Required
+                           OR (@AllowAcceptedCancellation = 1 AND ap.status = 'Accepted'
+                               AND ap.appointment_date >= GETDATE()))"
                     + (futureOnly ? " AND ap.appointment_date >= GETDATE()" : "");
 
-                using var cmd = new SqlCommand(sql, conn);
+                using var cmd = new SqlCommand(sql, conn, transaction);
                 cmd.Parameters.AddWithValue("@New", newStatus);
                 cmd.Parameters.AddWithValue("@Required", requiredStatus);
                 cmd.Parameters.AddWithValue("@Id", id);
                 cmd.Parameters.AddWithValue("@UserId", UserId);
+                cmd.Parameters.AddWithValue("@AllowAcceptedCancellation", allowAcceptedCancellation);
 
                 if (cmd.ExecuteNonQuery() == 0)
+                {
+                    transaction.Rollback();
                     TempData["ErrorMessage"] = failMessage;
+                }
                 else
+                {
+                    transaction.Commit();
                     TempData["SuccessMessage"] = okMessage;
+                }
             }
             catch (Exception ex)
             {
@@ -180,7 +218,7 @@ namespace Livestock_Health_App.Pages.Appointments
         {
             // Pending first, then accepted (soonest first), then everything else (newest first)
             var sql = $@"
-                SELECT ap.appointment_ID, ap.appointment_date, ap.status, ap.detail,
+                SELECT ap.appointment_ID, ap.appointment_date, ap.appointment_duration_minutes, ap.status, ap.detail,
                        an.animal_ID, an.tag_number, an.species,
                        farmer.full_name, farmer.phone, f.farm_name, f.district,
                        vet.full_name, vet.phone, c.clinic_name
@@ -206,18 +244,19 @@ namespace Livestock_Health_App.Pages.Appointments
                 {
                     Id = r.GetInt32(0),
                     Date = r.GetDateTime(1),
-                    Status = r.GetString(2),
-                    Detail = r.IsDBNull(3) ? null : r.GetString(3),
-                    AnimalId = r.GetInt32(4),
-                    TagNumber = r.GetString(5),
-                    Species = r.GetString(6),
-                    FarmerName = r.GetString(7),
-                    FarmerPhone = r.IsDBNull(8) ? null : r.GetString(8),
-                    FarmName = r.GetString(9),
-                    District = r.GetString(10),
-                    VetName = r.GetString(11),
-                    VetPhone = r.IsDBNull(12) ? null : r.GetString(12),
-                    ClinicName = r.IsDBNull(13) ? null : r.GetString(13)
+                    DurationMinutes = r.GetInt32(2),
+                    Status = r.GetString(3),
+                    Detail = r.IsDBNull(4) ? null : r.GetString(4),
+                    AnimalId = r.GetInt32(5),
+                    TagNumber = r.GetString(6),
+                    Species = r.GetString(7),
+                    FarmerName = r.GetString(8),
+                    FarmerPhone = r.IsDBNull(9) ? null : r.GetString(9),
+                    FarmName = r.GetString(10),
+                    District = r.GetString(11),
+                    VetName = r.GetString(12),
+                    VetPhone = r.IsDBNull(13) ? null : r.GetString(13),
+                    ClinicName = r.IsDBNull(14) ? null : r.GetString(14)
                 });
             }
         }

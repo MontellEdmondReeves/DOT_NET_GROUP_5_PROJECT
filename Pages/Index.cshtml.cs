@@ -9,6 +9,7 @@ namespace Livestock_Health_App.Pages
     {
         public int Id { get; set; }
         public DateTime Date { get; set; }
+        public int DurationMinutes { get; set; }
         public string Status { get; set; } = "";
         public string TagNumber { get; set; } = "";
         public string Species { get; set; } = "";
@@ -107,7 +108,7 @@ namespace Livestock_Health_App.Pages
                 WHERE f.farmer_ID = @UserId", userId);
 
             Appointments = ReadAppointments(conn, @"
-                SELECT TOP 5 ap.appointment_ID, ap.appointment_date, ap.status,
+                SELECT TOP 5 ap.appointment_ID, ap.appointment_date, ap.appointment_duration_minutes, ap.status,
                        an.tag_number, an.species, vet.full_name
                 FROM Appointments ap
                 JOIN Animals an ON an.animal_ID = ap.animal_ID
@@ -134,7 +135,7 @@ namespace Livestock_Health_App.Pages
                 WHERE veterinarian_ID = @UserId AND status = 'Pending'", userId);
 
             Appointments = ReadAppointments(conn, @"
-                SELECT ap.appointment_ID, ap.appointment_date, ap.status,
+                SELECT ap.appointment_ID, ap.appointment_date, ap.appointment_duration_minutes, ap.status,
                        an.tag_number, an.species, farmer.full_name
                 FROM Appointments ap
                 JOIN Animals an ON an.animal_ID = ap.animal_ID
@@ -189,10 +190,11 @@ namespace Livestock_Health_App.Pages
                 {
                     Id = r.GetInt32(0),
                     Date = r.GetDateTime(1),
-                    Status = r.GetString(2),
-                    TagNumber = r.GetString(3),
-                    Species = r.GetString(4),
-                    PersonName = r.GetString(5)
+                    DurationMinutes = r.GetInt32(2),
+                    Status = r.GetString(3),
+                    TagNumber = r.GetString(4),
+                    Species = r.GetString(5),
+                    PersonName = r.GetString(6)
                 });
             }
             return list;

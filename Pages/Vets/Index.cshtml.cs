@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using System.Data.SqlClient;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
@@ -32,6 +33,10 @@ namespace Livestock_Health_App.Pages.Vets
         [Required(ErrorMessage = "Please choose a date and time.")]
         [Display(Name = "Preferred date and time")]
         public DateTime? AppointmentDate { get; set; }
+
+        [Range(15, 240, ErrorMessage = "Duration must be between 15 and 240 minutes.")]
+        [Display(Name = "Duration (minutes)")]
+        public int DurationMinutes { get; set; } = 60;
 
         [Required(ErrorMessage = "Please describe the problem."), StringLength(500)]
         [Display(Name = "Reason for the visit")]
@@ -83,73 +88,100 @@ namespace Livestock_Health_App.Pages.Vets
 
                 if (ModelState.IsValid)
                 {
-                    // The vet must exist and be a veterinarian
-                    if (!Exists(conn,
-                        "SELECT COUNT(*) FROM Users WHERE user_ID = @Id AND role = 'Veterinarian'",
-                        ("@Id", Input.VetId)))
+                    using var transaction = conn.BeginTransaction(IsolationLevel.Serializable);
+
+                    using (var vetCheck = new SqlCommand(@"
+                        SELECT COUNT(*) FROM Users
+                        WHERE user_ID = @Id AND role = 'Veterinarian'
+                          AND is_verified = 1 AND clinic_ID IS NOT NULL", conn, transaction))
                     {
-                        TempData["ErrorMessage"] = "Veterinarian not found.";
+                        vetCheck.Parameters.AddWithValue("@Id", Input.VetId);
+                        if (Convert.ToInt32(vetCheck.ExecuteScalar()) == 0)
+                        {
+                            transaction.Rollback();
+                            TempData["ErrorMessage"] = "This veterinarian is unavailable for appointment requests.";
+                            return RedirectToPage(new { District, Sector });
+                        }
+                    }
+
+                    using (var animalCheck = new SqlCommand(@"
+                        SELECT COUNT(*) FROM Animals a
+                        JOIN Farms f ON f.farm_ID = a.farm_ID
+                        WHERE a.animal_ID = @Animal AND f.farmer_ID = @User", conn, transaction))
+                    {
+                        animalCheck.Parameters.AddWithValue("@Animal", Input.AnimalId);
+                        animalCheck.Parameters.AddWithValue("@User", UserId);
+                        if (Convert.ToInt32(animalCheck.ExecuteScalar()) == 0)
+                            ModelState.AddModelError("Input.AnimalId", "Invalid animal.");
+                    }
+
+                    if (ModelState.IsValid)
+                    {
+                        using var duplicateCheck = new SqlCommand(@"
+                            SELECT COUNT(*) FROM Appointments
+                            WHERE animal_ID = @Animal AND veterinarian_ID = @Vet AND status = 'Pending'",
+                            conn, transaction);
+                        duplicateCheck.Parameters.AddWithValue("@Animal", Input.AnimalId);
+                        duplicateCheck.Parameters.AddWithValue("@Vet", Input.VetId);
+                        if (Convert.ToInt32(duplicateCheck.ExecuteScalar()) > 0)
+                            ModelState.AddModelError("Input.AnimalId",
+                                "You already have a pending request for this animal with this veterinarian.");
+                    }
+
+                    if (ModelState.IsValid)
+                    {
+                        using var slotCheck = new SqlCommand(@"
+                            SELECT COUNT(*) FROM Appointments
+                            WHERE veterinarian_ID = @Vet
+                              AND appointment_date < DATEADD(MINUTE, @Duration, @Date)
+                              AND DATEADD(MINUTE, appointment_duration_minutes, appointment_date) > @Date
+                              AND status IN ('Pending', 'Accepted')", conn, transaction);
+                        slotCheck.Parameters.AddWithValue("@Vet", Input.VetId);
+                        slotCheck.Parameters.AddWithValue("@Date", Input.AppointmentDate!.Value);
+                        slotCheck.Parameters.AddWithValue("@Duration", Input.DurationMinutes);
+                        if (Convert.ToInt32(slotCheck.ExecuteScalar()) > 0)
+                            ModelState.AddModelError("Input.AppointmentDate",
+                                "This appointment overlaps another reservation. Choose a different time.");
+                    }
+
+                    if (ModelState.IsValid)
+                    {
+                        const string sql = @"
+                            INSERT INTO Appointments
+                                (animal_ID, veterinarian_ID, appointment_date, appointment_duration_minutes, status, detail)
+                            VALUES (@Animal, @Vet, @Date, @Duration, 'Pending', @Detail)";
+                        using var cmd = new SqlCommand(sql, conn, transaction);
+                        cmd.Parameters.AddWithValue("@Animal", Input.AnimalId);
+                        cmd.Parameters.AddWithValue("@Vet", Input.VetId);
+                        cmd.Parameters.AddWithValue("@Date", Input.AppointmentDate!.Value);
+                        cmd.Parameters.AddWithValue("@Duration", Input.DurationMinutes);
+                        cmd.Parameters.AddWithValue("@Detail", Input.Detail.Trim());
+                        cmd.ExecuteNonQuery();
+                        transaction.Commit();
+
+                        TempData["SuccessMessage"] =
+                            "Appointment requested. The veterinarian will accept or reject it; you can track it on your Appointments page.";
                         return RedirectToPage(new { District, Sector });
                     }
 
-                    // The animal must belong to the logged-in farmer
-                    if (!Exists(conn, @"
-                        SELECT COUNT(*) FROM Animals a
-                        JOIN Farms f ON f.farm_ID = a.farm_ID
-                        WHERE a.animal_ID = @Animal AND f.farmer_ID = @User",
-                        ("@Animal", Input.AnimalId), ("@User", UserId)))
-                    {
-                        ModelState.AddModelError("Input.AnimalId", "Invalid animal.");
-                    }
-                    // No duplicate open request for the same animal and vet
-                    else if (Exists(conn, @"
-                        SELECT COUNT(*) FROM Appointments
-                        WHERE animal_ID = @Animal AND veterinarian_ID = @Vet AND status = 'Pending'",
-                        ("@Animal", Input.AnimalId), ("@Vet", Input.VetId)))
-                    {
-                        ModelState.AddModelError("Input.AnimalId",
-                            "You already have a pending request for this animal with this veterinarian.");
-                    }
+                    transaction.Rollback();
                 }
 
-                if (!ModelState.IsValid)
-                {
-                    LoadPage();
-                    ShowModal = true;
-                    SelectedVetName = Vets.FirstOrDefault(v => v.VetId == Input.VetId)?.FullName
-                                      ?? GetVetName(conn, Input.VetId);
-                    return Page();
-                }
-
-                const string sql = @"
-                    INSERT INTO Appointments (animal_ID, veterinarian_ID, appointment_date, status, detail)
-                    VALUES (@Animal, @Vet, @Date, 'Pending', @Detail)";
-                using var cmd = new SqlCommand(sql, conn);
-                cmd.Parameters.AddWithValue("@Animal", Input.AnimalId);
-                cmd.Parameters.AddWithValue("@Vet", Input.VetId);
-                cmd.Parameters.AddWithValue("@Date", Input.AppointmentDate!.Value);
-                cmd.Parameters.AddWithValue("@Detail", Input.Detail.Trim());
-                cmd.ExecuteNonQuery();
-
-                TempData["SuccessMessage"] =
-                    "Appointment requested. The veterinarian will accept or reject it; you can track it on your Appointments page.";
+                LoadPage();
+                ShowModal = true;
+                SelectedVetName = Vets.FirstOrDefault(v => v.VetId == Input.VetId)?.FullName
+                                  ?? GetVetName(conn, Input.VetId);
+                return Page();
             }
             catch (Exception ex)
             {
                 Console.WriteLine("Appointment request exception: " + ex);
                 TempData["ErrorMessage"] = "An error occurred while requesting the appointment.";
+                return RedirectToPage(new { District, Sector });
             }
-
-            return RedirectToPage(new { District, Sector });
         }
 
         // ---------- helpers ----------
-        private static bool Exists(SqlConnection conn, string sql, params (string name, object value)[] ps)
-        {
-            using var cmd = new SqlCommand(sql, conn);
-            foreach (var (name, value) in ps) cmd.Parameters.AddWithValue(name, value);
-            return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
-        }
 
         private static string GetVetName(SqlConnection conn, int vetId)
         {

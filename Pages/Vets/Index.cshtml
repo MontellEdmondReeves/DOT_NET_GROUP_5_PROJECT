@@ -133,6 +133,11 @@ else
                     <span asp-validation-for="Input.AppointmentDate" class="text-danger"></span>
                 </div>
                 <div class="mb-3">
+                    <label asp-for="Input.DurationMinutes" class="form-label"></label>
+                    <input asp-for="Input.DurationMinutes" class="form-control" type="number" min="15" max="240" step="15" />
+                    <span asp-validation-for="Input.DurationMinutes" class="text-danger"></span>
+                </div>
+                <div class="mb-3">
                     <label asp-for="Input.Detail" class="form-label"></label>
                     <textarea asp-for="Input.Detail" class="form-control" rows="3" maxlength="500"
                               placeholder="Describe the symptoms or the reason for the visit"></textarea>
@@ -162,6 +167,7 @@ else
             vet: document.getElementById('Input_VetId'),
             animal: document.getElementById('Input_AnimalId'),
             date: document.getElementById('Input_AppointmentDate'),
+            duration: document.getElementById('Input_DurationMinutes'),
             detail: document.getElementById('Input_Detail')
         };
 
@@ -177,6 +183,7 @@ else
                 f.vet.value = btn.dataset.vetId;
                 f.animal.value = 0;
                 f.date.value = '';
+                f.duration.value = '60';
                 f.detail.value = '';
                 f.date.min = nowLocal();
                 document.getElementById('vetNameTitle').textContent = btn.dataset.vetName;

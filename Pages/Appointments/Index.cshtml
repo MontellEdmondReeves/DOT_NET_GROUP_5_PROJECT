@@ -84,7 +84,7 @@
                     <tr>
                         <td class="text-nowrap">
                             <div>@a.Date.ToString("ddd, dd MMM yyyy")</div>
-                            <small class="text-muted">@a.Date.ToString("HH:mm")</small>
+                            <small class="text-muted">@a.Date.ToString("HH:mm") &middot; @a.DurationMinutes min</small>
                         </td>
                         <td>
                             <a asp-page="/Animals/Details" asp-route-id="@a.AnimalId"><strong>@a.TagNumber</strong></a>
@@ -122,11 +122,11 @@
                             }
                         </td>
                         <td class="text-end text-nowrap">
-                            @if (Model.IsFarmer && a.Status == "Pending")
+                            @if (Model.IsFarmer && (a.Status == "Pending" || (a.Status == "Accepted" && !isPast)))
                             {
                                 <form method="post" asp-page-handler="Cancel" asp-route-id="@a.Id"
                                       asp-route-StatusFilter="@Model.StatusFilter" class="d-inline"
-                                      onsubmit="return confirm('Cancel this appointment request?');">
+                                      onsubmit="return confirm('Cancel this appointment?');">
                                     <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
                                 </form>
                             }
