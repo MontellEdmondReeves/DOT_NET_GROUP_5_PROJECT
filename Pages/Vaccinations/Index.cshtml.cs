@@ -68,13 +68,14 @@ namespace Livestock_Health_App.Pages.Vaccinations
             ("history", "Previous doses")
         };
 
-        // Scope: a farmer sees their own animals. A vet sees animals they have treated or had an
-        // appointment with, plus any animal whose exact tag number they searched for.
+        // A veterinarian must have an accepted/completed appointment or a health record for the animal.
+        private const string VetAnimalAccess = @"
+            (EXISTS (SELECT 1 FROM HealthRecords h
+                     WHERE h.animal_ID = {0} AND h.veterinarian_ID = @UserId)
+             OR EXISTS (SELECT 1 FROM Appointments p
+                        WHERE p.animal_ID = {0} AND p.veterinarian_ID = @UserId
+                          AND p.status IN ('Accepted', 'Completed')))";
         private const string FarmerScope = "f.farmer_ID = @UserId";
-        private const string VetScope = @"
-            (EXISTS (SELECT 1 FROM HealthRecords h WHERE h.animal_ID = vc.animal_ID AND h.veterinarian_ID = @UserId)
-             OR EXISTS (SELECT 1 FROM Appointments p WHERE p.animal_ID = vc.animal_ID AND p.veterinarian_ID = @UserId)
-             OR (@Search <> '' AND an.tag_number = @Search))";
 
         private readonly string _connString;
 
@@ -129,8 +130,11 @@ namespace Livestock_Health_App.Pages.Vaccinations
                 int animalId = 0;
                 if (isNew && ModelState.IsValid)
                 {
-                    using var find = new SqlCommand("SELECT animal_ID FROM Animals WHERE tag_number = @Tag", conn);
+                    using var find = new SqlCommand(@"
+                        SELECT a.animal_ID FROM Animals a
+                        WHERE a.tag_number = @Tag AND " + string.Format(VetAnimalAccess, "a.animal_ID"), conn);
                     find.Parameters.AddWithValue("@Tag", tag);
+                    find.Parameters.AddWithValue("@UserId", UserId);
                     var result = find.ExecuteScalar();
                     if (result == null)
                         ModelState.AddModelError("Input.TagNumber", "No animal with this tag number was found.");
@@ -159,16 +163,25 @@ namespace Livestock_Health_App.Pages.Vaccinations
                     return Page();
                 }
 
-                using var cmd = new SqlCommand(isNew
+                var saveSql = isNew
                     ? "INSERT INTO Vaccinations (animal_ID, vaccine_name, vaccination_date, next_due_date) VALUES (@A, @V, @D, @N)"
-                    : "UPDATE Vaccinations SET vaccine_name = @V, vaccination_date = @D, next_due_date = @N WHERE vaccination_ID = @Id", conn);
-                cmd.Parameters.AddWithValue("@A", animalId);
+                    : @"UPDATE Vaccinations
+                        SET vaccine_name = @V, vaccination_date = @D, next_due_date = @N
+                        WHERE vaccination_ID = @Id AND EXISTS (
+                            SELECT 1 FROM Animals a
+                            WHERE a.animal_ID = Vaccinations.animal_ID AND " + string.Format(VetAnimalAccess, "a.animal_ID") + ")";
+                using var cmd = new SqlCommand(saveSql, conn);
+                if (isNew) cmd.Parameters.AddWithValue("@A", animalId);
                 cmd.Parameters.AddWithValue("@V", Input.VaccineName.Trim());
                 cmd.Parameters.AddWithValue("@D", Input.VaccinationDate!.Value.Date);
                 cmd.Parameters.AddWithValue("@N", (object?)Input.NextDueDate?.Date ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@UserId", UserId);
                 if (!isNew) cmd.Parameters.AddWithValue("@Id", Input.VaccinationId);
-                cmd.ExecuteNonQuery();
-                TempData["SuccessMessage"] = isNew ? "Vaccination registered." : "Vaccination updated.";
+                int affected = cmd.ExecuteNonQuery();
+                if (!isNew && affected == 0)
+                    TempData["ErrorMessage"] = "Vaccination not found, or you do not have access to this animal.";
+                else
+                    TempData["SuccessMessage"] = isNew ? "Vaccination registered." : "Vaccination updated.";
             }
             catch (Exception ex)
             {
@@ -186,10 +199,17 @@ namespace Livestock_Health_App.Pages.Vaccinations
             {
                 using var conn = new SqlConnection(_connString);
                 conn.Open();
-                using var cmd = new SqlCommand("DELETE FROM Vaccinations WHERE vaccination_ID = @Id", conn);
+                using var cmd = new SqlCommand(@"
+                    DELETE FROM Vaccinations
+                    WHERE vaccination_ID = @Id AND EXISTS (
+                        SELECT 1 FROM Animals a
+                        WHERE a.animal_ID = Vaccinations.animal_ID AND " + string.Format(VetAnimalAccess, "a.animal_ID") + ")", conn);
                 cmd.Parameters.AddWithValue("@Id", id);
-                cmd.ExecuteNonQuery();
-                TempData["SuccessMessage"] = "Vaccination deleted.";
+                cmd.Parameters.AddWithValue("@UserId", UserId);
+                if (cmd.ExecuteNonQuery() == 0)
+                    TempData["ErrorMessage"] = "Vaccination not found, or you do not have access to this animal.";
+                else
+                    TempData["SuccessMessage"] = "Vaccination deleted.";
             }
             catch (Exception ex)
             {
@@ -206,7 +226,7 @@ namespace Livestock_Health_App.Pages.Vaccinations
             {
                 using var conn = new SqlConnection(_connString);
                 conn.Open();
-                const string sql = @"
+                var sql = @"
                     SELECT vc.vaccination_ID, an.animal_ID, an.tag_number, an.species,
                            f.farm_name, u.full_name, vc.vaccine_name, vc.vaccination_date, vc.next_due_date,
                            CASE WHEN vc.vaccination_date = (SELECT MAX(v2.vaccination_date) FROM Vaccinations v2
@@ -216,7 +236,9 @@ namespace Livestock_Health_App.Pages.Vaccinations
                     LEFT JOIN Users u ON u.user_ID = f.farmer_ID
                     WHERE (@Species = '' OR an.species = @Species)
                       AND (@Search = '' OR an.tag_number LIKE @SearchLike OR vc.vaccine_name LIKE @SearchLike)
-                      AND (@IsVet = 1 OR f.farmer_ID = @UserId)
+                      AND ((@IsVet = 0 AND f.farmer_ID = @UserId)
+                           OR (@IsVet = 1 AND "
+                    + string.Format(VetAnimalAccess, "an.animal_ID") + @"))
                     ORDER BY vc.vaccination_date DESC";
                 using var cmd = new SqlCommand(sql, conn);
                 cmd.Parameters.AddWithValue("@Species", Species ?? "");
