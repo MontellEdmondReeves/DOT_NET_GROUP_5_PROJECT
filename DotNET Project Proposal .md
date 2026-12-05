@@ -5,7 +5,7 @@ Proposed technology: C#, ASP.NET Core (Razor Pages), Entity Framework Core, SQL 
 
 ## 1. Project name
 
-Livestock Health and Veterinary Service Management System
+Livestock Health and Veterinary Service Management System (ISHYO CARE)
 
 A centralized web application connecting livestock farmers, veterinarians, and veterinary service providers to improve animal health monitoring and veterinary service delivery.
 
