@@ -1,4 +1,4 @@
-# .NET Project Proposal: Livestock Health and Veterinary Service Management System
+# .NET Project Proposal: Livestock Health and Veterinary Service Management System (ISHYO CARE)
 
 Project context: Rwanda
 Proposed technology: C#, ASP.NET Core (Razor Pages), Entity Framework Core, SQL Server.
