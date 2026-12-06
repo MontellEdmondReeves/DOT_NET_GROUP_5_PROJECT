@@ -1,0 +1,24 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+publish/
+
+# Node / Frontend
+node_modules/
+dist/
+.vite/
+
+# Environment / Secrets
+.env
+.env.*
+appsettings.*.local.json
+
+# OS / Logs
+.DS_Store
+Thumbs.db
+*.log
