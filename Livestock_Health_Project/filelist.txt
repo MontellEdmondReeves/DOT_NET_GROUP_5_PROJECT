@@ -1,0 +1,190 @@
+Folder PATH listing for volume OS
+Volume serial number is 8E36-35C5
+C:.
+¦   filelist.txt
+¦   
++---.vs
+¦   ¦   ProjectSettings.json
+¦   ¦   slnx.sqlite
+¦   ¦   
+¦   +---Livestock_Health_Project
+¦       +---FileContentIndex
+¦       ¦       0fc2f35d-f530-4b5c-855d-554a39c4036c.vsidx
+¦       ¦       
+¦       +---v18
++---Livestock_Health_App
+¦   ¦   appsettings.Development.json
+¦   ¦   appsettings.json
+¦   ¦   appsettings.Production.json
+¦   ¦   DotNET Project Proposal .md
+¦   ¦   Livestock_Health_App.csproj
+¦   ¦   Livestock_Health_App.http
+¦   ¦   Livestock_Health_App.slnx
+¦   ¦   Livestock_Health_DB.sql
+¦   ¦   Program.cs
+¦   ¦   README.md
+¦   ¦   
+¦   +---bin
+¦   ¦   +---Debug
+¦   ¦   ¦   +---net10.0
+¦   ¦   +---Release
+¦   ¦       +---net10.0
+¦   +---Controllers
+¦   ¦       AdminController.cs
+¦   ¦       AnimalsController.cs
+¦   ¦       ApiControllerBase.cs
+¦   ¦       AppointmentsController.cs
+¦   ¦       AuthController.cs
+¦   ¦       DashboardController.cs
+¦   ¦       FarmsController.cs
+¦   ¦       ReportsController.cs
+¦   ¦       VaccinationsController.cs
+¦   ¦       VetsController.cs
+¦   ¦       
+¦   +---Database
+¦   ¦       UpgradeAppointmentDuration.sql
+¦   ¦       UpgradeSecurityAndIndexes.sql
+¦   ¦       UpgradeVeterinarianVerification.sql
+¦   ¦       
+¦   +---obj
+¦   ¦   +---Debug
+¦   ¦   ¦   +---net10.0
+¦   ¦   ¦       ¦   .NETCoreApp,Version=v10.0.AssemblyAttributes.cs
+¦   ¦   ¦       ¦   Livestock_Health_App.AssemblyInfo.cs
+¦   ¦   ¦       ¦   Livestock_Health_App.AssemblyInfoInputs.cache
+¦   ¦   ¦       ¦   Livestock_Health_App.GeneratedMSBuildEditorConfig.editorconfig
+¦   ¦   ¦       ¦   Livestock_Health_App.GlobalUsings.g.cs
+¦   ¦   ¦       ¦   
+¦   ¦   ¦       +---ref
+¦   ¦   ¦       +---refint
+¦   ¦   +---Release
+¦   ¦       +---net10.0
+¦   ¦           ¦   .NETCoreApp,Version=v10.0.AssemblyAttributes.cs
+¦   ¦           ¦   Livestock_Health_App.AssemblyInfo.cs
+¦   ¦           ¦   Livestock_Health_App.AssemblyInfoInputs.cache
+¦   ¦           ¦   Livestock_Health_App.GeneratedMSBuildEditorConfig.editorconfig
+¦   ¦           ¦   Livestock_Health_App.GlobalUsings.g.cs
+¦   ¦           ¦   
+¦   ¦           +---ref
+¦   ¦           +---refint
+¦   +---Pages
+¦   ¦   ¦   Error.cshtml.cs
+¦   ¦   ¦   Index.cshtml.cs
+¦   ¦   ¦   Privacy.cshtml.cs
+¦   ¦   ¦   
+¦   ¦   +---Account
+¦   ¦   ¦       Login.cshtml.cs
+¦   ¦   ¦       Register.cshtml.cs
+¦   ¦   ¦       
+¦   ¦   +---Admin
+¦   ¦   ¦       Clinics.cshtml.cs
+¦   ¦   ¦       Users.cshtml.cs
+¦   ¦   ¦       
+¦   ¦   +---Animals
+¦   ¦   ¦       Details.cshtml.cs
+¦   ¦   ¦       Index.cshtml.cs
+¦   ¦   ¦       
+¦   ¦   +---Appointments
+¦   ¦   ¦       Index.cshtml.cs
+¦   ¦   ¦       
+¦   ¦   +---Farms
+¦   ¦   ¦       Index.cshtml.cs
+¦   ¦   ¦       
+¦   ¦   +---Reports
+¦   ¦   ¦       Index.cshtml.cs
+¦   ¦   ¦       
+¦   ¦   +---Shared
+¦   ¦   ¦       _VaccinationsDue.cshtml.cs
+¦   ¦   ¦       
+¦   ¦   +---Vaccinations
+¦   ¦   ¦       Index.cshtml.cs
+¦   ¦   ¦       
+¦   ¦   +---Vets
+¦   ¦           Index.cshtml.cs
+¦   ¦           
+¦   +---Properties
+¦   ¦       launchSettings.json
+¦   ¦       
+¦   +---Services
+¦           AuditService.cs
+¦           TotpService.cs
+¦           
++---Livestock_Health_Frontend
+    ¦   .gitignore
+    ¦   .oxlintrc.json
+    ¦   index.html
+    ¦   package-lock.json
+    ¦   package.json
+    ¦   README.md
+    ¦   tsconfig.app.json
+    ¦   tsconfig.json
+    ¦   tsconfig.node.json
+    ¦   vite.config.ts
+    ¦   
+    +---docs
+    ¦       deployment.md
+    ¦       design-system.md
+    ¦       k6-load-test.js
+    ¦       lighthouse-after.json
+    ¦       lighthouse-report.json
+    ¦       performance-and-accessibility.md
+    ¦       
+    +---public
+    ¦       favicon.svg
+    ¦       icons.svg
+    ¦       
+    +---src
+        ¦   App.css
+        ¦   App.tsx
+        ¦   index.css
+        ¦   main.tsx
+        ¦   
+        +---api
+        ¦       client.ts
+        ¦       
+        +---assets
+        ¦       hero.png
+        ¦       react.svg
+        ¦       vite.svg
+        ¦       
+        +---components
+        ¦       AppLayout.tsx
+        ¦       Illustrations.tsx
+        ¦       Pagination.tsx
+        ¦       ReportCharts.tsx
+        ¦       SettingsModal.tsx
+        ¦       StatusBadge.tsx
+        ¦       Toast.tsx
+        ¦       ui.tsx
+        ¦       
+        +---features
+        +---hooks
+        ¦       useIdleSession.ts
+        ¦       usePreferences.tsx
+        ¦       
+        +---lib
+        ¦       validation.ts
+        ¦       
+        +---pages
+        ¦       AdminAuditLogPage.tsx
+        ¦       AdminClinicsPage.tsx
+        ¦       AdminUsersPage.tsx
+        ¦       AnimalDetailsPage.tsx
+        ¦       AnimalsPage.tsx
+        ¦       AppointmentsPage.tsx
+        ¦       DashboardPage.tsx
+        ¦       DashboardPlaceholderPage.tsx
+        ¦       DesignSystemPage.tsx
+        ¦       FarmsPage.tsx
+        ¦       FindVetPage.tsx
+        ¦       LandingPage.tsx
+        ¦       LoginPage.tsx
+        ¦       MfaChallengePage.tsx
+        ¦       MfaSetupPage.tsx
+        ¦       RegisterPage.tsx
+        ¦       ReportsPage.tsx
+        ¦       VaccinationsPage.tsx
+        ¦       
+        +---types
+                api.ts
+                
