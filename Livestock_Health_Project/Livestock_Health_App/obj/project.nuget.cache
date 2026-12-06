@@ -1,0 +1,31 @@
+{
+  "version": 2,
+  "dgSpecHash": "Go2Bu8jSmPE=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\muhet\\source\\repos\\MontellEdmondReeves\\DOT_NET_GROUP_5_PROJECT\\Livestock_Health_Project\\Livestock_Health_App\\Livestock_Health_App.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\muhet\\.nuget\\packages\\bcrypt.net-next\\4.0.3\\bcrypt.net-next.4.0.3.nupkg.sha512",
+    "C:\\Users\\muhet\\.nuget\\packages\\microsoft.aspnetcore.openapi\\10.0.12\\microsoft.aspnetcore.openapi.10.0.12.nupkg.sha512",
+    "C:\\Users\\muhet\\.nuget\\packages\\microsoft.openapi\\2.12.2\\microsoft.openapi.2.12.2.nupkg.sha512",
+    "C:\\Users\\muhet\\.nuget\\packages\\runtime.native.system.data.sqlclient.sni\\4.4.0\\runtime.native.system.data.sqlclient.sni.4.4.0.nupkg.sha512",
+    "C:\\Users\\muhet\\.nuget\\packages\\runtime.win-arm64.runtime.native.system.data.sqlclient.sni\\4.4.0\\runtime.win-arm64.runtime.native.system.data.sqlclient.sni.4.4.0.nupkg.sha512",
+    "C:\\Users\\muhet\\.nuget\\packages\\runtime.win-x64.runtime.native.system.data.sqlclient.sni\\4.4.0\\runtime.win-x64.runtime.native.system.data.sqlclient.sni.4.4.0.nupkg.sha512",
+    "C:\\Users\\muhet\\.nuget\\packages\\runtime.win-x86.runtime.native.system.data.sqlclient.sni\\4.4.0\\runtime.win-x86.runtime.native.system.data.sqlclient.sni.4.4.0.nupkg.sha512",
+    "C:\\Users\\muhet\\.nuget\\packages\\swashbuckle.aspnetcore.swaggerui\\11.0.1\\swashbuckle.aspnetcore.swaggerui.11.0.1.nupkg.sha512",
+    "C:\\Users\\muhet\\.nuget\\packages\\system.data.sqlclient\\4.9.1\\system.data.sqlclient.4.9.1.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1603",
+      "level": "Warning",
+      "message": "Microsoft.AspNetCore.OpenApi 10.0.12 depends on Microsoft.OpenApi (>= 2.12.0 && < 3.0.0) but Microsoft.OpenApi 2.12.0 was not found. Microsoft.OpenApi 2.12.2 was resolved instead.",
+      "projectPath": "C:\\Users\\muhet\\source\\repos\\MontellEdmondReeves\\DOT_NET_GROUP_5_PROJECT\\Livestock_Health_Project\\Livestock_Health_App\\Livestock_Health_App.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\muhet\\source\\repos\\MontellEdmondReeves\\DOT_NET_GROUP_5_PROJECT\\Livestock_Health_Project\\Livestock_Health_App\\Livestock_Health_App.csproj",
+      "libraryId": "Microsoft.OpenApi",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
+}
